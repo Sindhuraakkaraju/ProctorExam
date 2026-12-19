@@ -1,0 +1,107 @@
+// Interactive setup of server/.env (never committed — it is in .gitignore).
+// - asks for the MySQL connection details (password input hidden) and optionally GEMINI_API_KEY
+// - tests the connection, creates the database if it does not exist and creates the tables
+// - generates JWT_SECRET and DATA_ENCRYPTION_KEY if they are missing
+// - keeps every other existing setting
+// Usage: npm run setup            (interactive)
+//        npm run setup -- --mysql-password '<pw>' [--mysql-host 127.0.0.1] [--mysql-port 3306]
+//                         [--mysql-user root] [--mysql-database proctorexam] [--gemini-api-key '<key>'] [--yes]
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import readline from 'node:readline';
+import dotenv from 'dotenv';
+import { SERVER_ENV_FILE } from '../config.js';
+import { createDatabaseIfMissing, createMysqlStore, diagnoseMysqlError, isSafeDatabaseName } from '../db/mysqlStore.js';
+
+const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : undefined; };
+const nonInteractive = process.argv.includes('--yes');
+const existing = fs.existsSync(SERVER_ENV_FILE) ? dotenv.parse(fs.readFileSync(SERVER_ENV_FILE)) : {};
+
+function ask(question, { hidden = false } = {}) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    if (hidden) {
+      rl._writeToOutput = (s) => { if (s.includes(question)) rl.output.write(s); else rl.output.write('*'); };
+    }
+    rl.question(question, (a) => { rl.close(); if (hidden) process.stdout.write('\n'); resolve(a.trim()); });
+  });
+}
+
+async function value(flag, label, fallback, { hidden = false } = {}) {
+  const fromFlag = arg(flag);
+  if (fromFlag !== undefined) return fromFlag;
+  if (nonInteractive) return fallback;
+  const shown = hidden ? (fallback ? 'press Enter to keep the current one' : '') : fallback;
+  const answer = await ask(`${label}${shown ? ` [${shown}]` : ''}: `, { hidden });
+  return answer || fallback;
+}
+
+console.log(`ProctorExam setup — writes ${SERVER_ENV_FILE}\n`);
+console.log('Enter your MySQL connection details. Press Enter to accept the value in [brackets].\n');
+const cfg = {
+  host: await value('mysql-host', 'MySQL host', existing.MYSQL_HOST || '127.0.0.1'),
+  port: Number(await value('mysql-port', 'MySQL port', existing.MYSQL_PORT || '3306')),
+  user: await value('mysql-user', 'MySQL user', existing.MYSQL_USER || 'root'),
+  password: await value('mysql-password', 'MySQL password (hidden)', existing.MYSQL_PASSWORD || '', { hidden: true }),
+  database: await value('mysql-database', 'Database name', existing.MYSQL_DATABASE || 'proctorexam'),
+};
+if (!Number.isInteger(cfg.port) || cfg.port <= 0) { console.error('The port must be a number (MySQL default: 3306).'); process.exit(1); }
+if (!isSafeDatabaseName(cfg.database)) { console.error('The database name may contain only letters, digits and underscores (e.g. proctorexam).'); process.exit(1); }
+
+process.stdout.write(`\nConnecting to MySQL at ${cfg.user}@${cfg.host}:${cfg.port} … `);
+try {
+  const created = await createDatabaseIfMissing(cfg);
+  const store = await createMysqlStore(cfg);
+  console.log(`connected (MySQL ${store.serverVersion})`);
+  console.log(created ? `Created database "${cfg.database}" and its tables.` : `Database "${cfg.database}" found; missing tables (if any) were created.`);
+  await store.close();
+} catch (err) {
+  console.log('FAILED');
+  console.error(err.message);
+  const hint = diagnoseMysqlError(err);
+  if (hint) console.error(`Hint: ${hint}`);
+  if (err.code === 'ER_DBACCESS_DENIED_ERROR' || /CREATE command denied/i.test(err.message)) {
+    console.error(`This user cannot create the database. Create it as root first (CREATE DATABASE ${cfg.database};) and grant access, or use the root account.`);
+  }
+  console.error('\nNothing was saved. Fix the problem and run "npm run setup" again.');
+  process.exit(1);
+}
+
+let gemini = arg('gemini-api-key');
+if (gemini === undefined && !nonInteractive) {
+  gemini = await ask(`GEMINI_API_KEY (optional${existing.GEMINI_API_KEY ? ', Enter to keep current' : ', Enter to skip'}): `, { hidden: true });
+}
+
+const { MONGODB_URI: _unused, ...kept } = existing; // MongoDB is no longer used
+const values = {
+  ...kept,
+  MYSQL_HOST: cfg.host,
+  MYSQL_PORT: String(cfg.port),
+  MYSQL_USER: cfg.user,
+  MYSQL_PASSWORD: cfg.password,
+  MYSQL_DATABASE: cfg.database,
+  JWT_SECRET: existing.JWT_SECRET || crypto.randomBytes(48).toString('hex'),
+  DATA_ENCRYPTION_KEY: existing.DATA_ENCRYPTION_KEY || crypto.randomBytes(32).toString('hex'),
+  ...(gemini ? { GEMINI_API_KEY: gemini } : {}),
+};
+// dotenv: single quotes keep the value literally (needed for passwords containing # or spaces).
+const quote = (v) => {
+  const s = String(v);
+  if (!/[\s#"'=\\`$]/.test(s)) return s;
+  if (!s.includes("'")) return `'${s}'`;
+  return `"${s.replace(/"/g, '\\"')}"`;
+};
+const body = `# Generated by "npm run setup" on ${new Date().toISOString()}. Do NOT commit or share this file.\n` +
+  Object.entries(values).map(([k, v]) => `${k}=${quote(v)}`).join('\n') + '\n';
+if (fs.existsSync(SERVER_ENV_FILE)) fs.copyFileSync(SERVER_ENV_FILE, `${SERVER_ENV_FILE}.bak`);
+fs.writeFileSync(SERVER_ENV_FILE, body, { mode: 0o600 });
+
+// Read the file back to make sure the password survives quoting exactly.
+const check = dotenv.parse(fs.readFileSync(SERVER_ENV_FILE));
+if (check.MYSQL_PASSWORD !== cfg.password) {
+  console.error('Warning: the password could not be stored exactly in server/.env. Edit MYSQL_PASSWORD there by hand.');
+}
+console.log(`\nSaved ${SERVER_ENV_FILE}${fs.existsSync(`${SERVER_ENV_FILE}.bak`) ? ' (previous version kept as .env.bak)' : ''}.`);
+console.log(`JWT_SECRET: ${existing.JWT_SECRET ? 'kept' : 'generated'} · DATA_ENCRYPTION_KEY: ${existing.DATA_ENCRYPTION_KEY ? 'kept' : 'generated'} · GEMINI_API_KEY: ${values.GEMINI_API_KEY ? 'set' : 'not set'}`);
+console.log('Keep DATA_ENCRYPTION_KEY safe: encrypted mobile numbers cannot be read without it.');
+console.log('Next: "npm run db:check", then "npm run demo" and open http://localhost:5000');

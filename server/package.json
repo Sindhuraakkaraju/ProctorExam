@@ -1,0 +1,53 @@
+{
+  "name": "proctorexam-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/seed.js --reset",
+    "test": "node --test test/*.test.js",
+    "create-admin": "node src/scripts/createAdmin.js",
+    "migrate:json": "node src/scripts/migrateJsonToMysql.js",
+    "db:check": "node src/scripts/dbCheck.js",
+    "setup": "node src/scripts/setup.js",
+    "ai:check": "node src/scripts/aiCheck.js",
+    "migrate:mongo": "node src/scripts/migrateMongoToMysql.js",
+    "test:mysql": "node --test test/storage.test.js test/mysqlSchema.test.js",
+    "db:init": "node src/scripts/dbInit.js",
+    "db:schema": "node src/scripts/dbSchema.js",
+    "ai": "node src/scripts/aiCheck.js",
+    "db:migrate": "node src/scripts/dbMigrate.js",
+    "test:ai-live": "node --test test/live/geminiLive.test.js",
+    "demo:data": "node src/scripts/demoData.js",
+    "create-management": "node src/scripts/createManagement.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
+    "@vladmandic/human": "3.3.6",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "jpeg-js": "0.4.4",
+    "jsonwebtoken": "^9.0.3",
+    "libphonenumber-js": "^1.13.15",
+    "mysql2": "^3.24.6",
+    "nodemailer": "^7.0.13",
+    "pdfkit": "^0.17.2",
+    "pngjs": "7.0.0"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "optionalDependencies": {
+    "mongodb": "^7.7.0"
+  },
+  "devDependencies": {
+    "mailparser": "^3.14.2",
+    "smtp-server": "^3.21.3"
+  }
+}

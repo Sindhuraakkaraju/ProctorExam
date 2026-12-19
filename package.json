@@ -1,0 +1,36 @@
+{
+  "name": "proctorexam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-Powered Online Examination, Automated Proctoring and Performance Analytics Platform",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "demo": "npm run build && npm start",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
+    "create-admin": "npm run create-admin --prefix server --",
+    "migrate:json": "npm run migrate:json --prefix server --",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "heroku-postbuild": "npm run install:all && npm run build",
+    "setup": "npm run setup --prefix server --",
+    "db:check": "npm run db:check --prefix server",
+    "ai:check": "npm run ai --prefix server --",
+    "test:mysql": "npm run test:mysql --prefix server",
+    "migrate:mongo": "npm run migrate:mongo --prefix server --",
+    "db:init": "npm run db:init --prefix server",
+    "db:schema": "npm run db:schema --prefix server",
+    "ai": "npm run ai --prefix server --",
+    "db:migrate": "npm run db:migrate --prefix server --",
+    "test:ai-live": "npm run test:ai-live --prefix server",
+    "loadtest": "node scripts/loadtest.mjs",
+    "demo:data": "npm --prefix server run demo:data --",
+    "create-management": "npm run create-management --prefix server --"
+  },
+  "engines": {
+    "node": ">=18.18"
+  }
+}

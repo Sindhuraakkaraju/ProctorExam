@@ -1,0 +1,74 @@
+{
+ "source": "COCO 2017 validation set (cocodataset.org); photos from Flickr under CC BY 2.0",
+ "threshold": 0.35,
+ "images": [
+  {
+   "file": "000000042528.jpg",
+   "phone": true,
+   "box": [
+    413.8,
+    183.4,
+    119.5,
+    232.7
+   ],
+   "width": 640,
+   "height": 495,
+   "phoneShare": 0.0878
+  },
+  {
+   "file": "000000286523.jpg",
+   "phone": true,
+   "box": [
+    422.9,
+    318.9,
+    59.8,
+    134.3
+   ],
+   "width": 640,
+   "height": 514,
+   "phoneShare": 0.0244
+  },
+  {
+   "file": "000000345356.jpg",
+   "phone": true,
+   "box": [
+    152.9,
+    260.6,
+    48.3,
+    86.7
+   ],
+   "width": 640,
+   "height": 480,
+   "phoneShare": 0.0136
+  },
+  {
+   "file": "000000537991.jpg",
+   "phone": true,
+   "box": [
+    156.9,
+    171.0,
+    46.6,
+    60.6
+   ],
+   "width": 640,
+   "height": 480,
+   "phoneShare": 0.0092
+  },
+  {
+   "file": "000000014473.jpg",
+   "phone": false,
+   "box": null,
+   "width": 640,
+   "height": 427,
+   "phoneShare": 0
+  },
+  {
+   "file": "000000022705.jpg",
+   "phone": false,
+   "box": null,
+   "width": 482,
+   "height": 640,
+   "phoneShare": 0
+  }
+ ]
+}

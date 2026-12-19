@@ -1,0 +1,33 @@
+# dependencies & builds
+node_modules/
+client/dist/
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+server/.env
+*.pem
+*.key
+
+# local data (demo-mode database files may contain personal data, JWT secret)
+server/data/
+*.db
+*.sqlite
+
+# logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+
+# generated from node_modules/onnxruntime-web by scripts/copy-ort.mjs
+client/public/ort/
+server/.env.bak
+
+# generated from node_modules/@tensorflow/tfjs-backend-wasm by scripts/copy-ort.mjs
+client/public/tfjs-wasm/
+
+# temporary import files
+client/public/reg-data.json
