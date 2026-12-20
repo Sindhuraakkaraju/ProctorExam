@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { closeDb, dbInfo, initDb, isProduction } from './db/index.js';
 import { seed } from './seed.js';
+import { bootstrapManagement } from './services/bootstrapManagement.js';
 import { sweepExpiredAttempts } from './routes/attempts.js';
 import { geminiStatus } from './services/gemini.js';
 import { executionStatus } from './services/execution/index.js';
@@ -31,6 +32,7 @@ try {
   fatal(err.message);
 }
 await seed();
+await bootstrapManagement().catch((e) => console.error('[bootstrap]', e.message));
 
 // Auto-submit attempts whose timer expired while the student's browser was closed.
 const sweeper = setInterval(() => sweepExpiredAttempts().catch((e) => console.error('[sweep]', e.message)), 30000);

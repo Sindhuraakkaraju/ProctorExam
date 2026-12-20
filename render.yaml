@@ -1,0 +1,44 @@
+# Render Blueprint for ProctorExam (free web service + external MySQL-compatible database, e.g. TiDB Cloud).
+# Render → New → Blueprint → pick this repository. Values marked "sync: false" are asked for once.
+services:
+  - type: web
+    name: proctorexam
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix server --omit=dev --no-audit --no-fund && npm ci --prefix client --no-audit --no-fund && npm run build --prefix client
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true        # random 256-bit secret, created once by Render
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true        # random 256-bit key; never change it after data exists
+      # Database (TiDB Cloud "Connect" dialog). TiDB requires SSL.
+      - key: MYSQL_SSL
+        value: "true"
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "4000"
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DATABASE
+        value: proctorexam
+      # First management account, created once on first start (remove afterwards).
+      - key: INITIAL_MANAGEMENT_USERNAME
+        sync: false
+      - key: INITIAL_MANAGEMENT_EMAIL
+        sync: false
+      - key: INITIAL_MANAGEMENT_PASSWORD
+        sync: false
+      - key: APP_URL
+        sync: false
