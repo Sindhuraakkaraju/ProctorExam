@@ -30,10 +30,11 @@ export class DuplicateKeyError extends Error {
 // Connection options from the environment (server/.env).
 export function mysqlConfigFromEnv(env = process.env) {
   return {
-    host: env.MYSQL_HOST || '127.0.0.1',
+    // Values pasted into hosting dashboards often carry a stray space or line break; drop them.
+    host: (env.MYSQL_HOST || '').trim() || '127.0.0.1',
     port: Number(env.MYSQL_PORT) || 3306,
-    user: env.MYSQL_USER || 'root',
-    password: env.MYSQL_PASSWORD ?? '',
+    user: (env.MYSQL_USER || '').trim() || 'root',
+    password: (env.MYSQL_PASSWORD ?? '').replace(/^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$/g, ''),
     database: env.MYSQL_DATABASE || '',
     ssl: env.MYSQL_SSL === 'true' ? { rejectUnauthorized: env.MYSQL_SSL_REJECT_UNAUTHORIZED !== 'false' } : undefined,
     connectionLimit: Number(env.MYSQL_CONNECTION_LIMIT) || 10,
